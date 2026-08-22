@@ -1,0 +1,6 @@
+name = "ana-silver-center-api"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+[vars]
+# 本番環境変数はwrangler secretで設定
