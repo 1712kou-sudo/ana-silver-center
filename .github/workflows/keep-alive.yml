@@ -1,0 +1,42 @@
+name: Supabase Keep-Alive
+
+# Supabase 無料プランの自動一時停止（7日間アクセスなし）を防ぐ。
+# Workers Cron Trigger (Option B) のフォールバックとして、
+# GitHub Actions からも週1回 API エンドポイントを叩く。
+#
+# スケジュール: 毎週水曜 00:00 UTC
+# （Workers Cron は日曜 → 両方で週2回カバー）
+
+on:
+  schedule:
+    - cron: "0 0 * * 3"   # 毎週水曜 00:00 UTC
+  workflow_dispatch:        # 手動実行（動作確認用）
+
+jobs:
+  ping:
+    name: Ping Workers API
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Health check (GET /api/holes/unfilled)
+        env:
+          WORKERS_URL: ${{ secrets.WORKERS_URL }}
+        run: |
+          if [ -z "$WORKERS_URL" ]; then
+            echo "::error::WORKERS_URL シークレットが設定されていません。"
+            exit 1
+          fi
+
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            --max-time 30 \
+            "${WORKERS_URL}/api/holes/unfilled")
+
+          echo "HTTP status: ${HTTP_STATUS}"
+
+          if [ "${HTTP_STATUS}" -ge 200 ] && [ "${HTTP_STATUS}" -lt 500 ]; then
+            echo "Ping OK (status=${HTTP_STATUS})"
+          else
+            echo "::error::Ping failed (status=${HTTP_STATUS})"
+            exit 1
+          fi
