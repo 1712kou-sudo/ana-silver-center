@@ -1,0 +1,13 @@
+# Node
+node_modules/
+dist/
+.env.local
+.env.*.local
+.dev.vars
+
+# Vite
+frontend/dist/
+
+# OS
+.DS_Store
+Thumbs.db
